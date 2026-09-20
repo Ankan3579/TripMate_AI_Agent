@@ -7,7 +7,7 @@ from tools.itenary_tools import search_itinerary
 api_key = os.getenv("MISTRAL_API_KEY")
 
 llm = ChatMistralAI(
-    model_name="mistral-small-2603",
+    model_name="ministral-8b-latest",
     temperature=0,
     api_key=api_key
 )

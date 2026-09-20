@@ -9,6 +9,7 @@ from agents.hotel_agent import hotel_agent
 from agents.itenary_agent import itinerary_agent
 from agents.memory_agent import memory_agent
 from agents.response_agent import response_agent
+from agents.save_memory_agent import save_memory_agent
 
 
 # =====================================
@@ -50,6 +51,11 @@ builder.add_node(
 builder.add_node(
     "response_agent",
     response_agent
+)
+
+builder.add_node(
+    "save_memory_agent",
+    save_memory_agent
 )
 
 
@@ -110,6 +116,11 @@ builder.add_edge(
 
 builder.add_edge(
     "response_agent",
+    "save_memory_agent"
+)
+
+builder.add_edge(
+    "save_memory_agent",
     END
 )
 

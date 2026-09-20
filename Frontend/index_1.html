@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TripMate — Realistic Travel Planner with Live Map</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React 18 & ReactDOM CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel standalone for JSX in browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Marked.js for Markdown Rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <!-- Leaflet Interactive Maps CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Custom Styling -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    h1, h2, h3, .brand-font {
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .card-real {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 1.25rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-hover {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .card-hover:hover {
+      transform: translateY(-4px);
+      border-color: rgba(245, 158, 11, 0.5);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .input-real {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border-radius: 0.75rem;
+      transition: all 0.2s ease;
+    }
+
+    .input-real:focus {
+      outline: none;
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #0f172a;
+      font-weight: 700;
+      transition: all 0.2s ease;
+    }
+
+    .btn-amber:hover {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 25px rgba(245, 158, 11, 0.35);
+    }
+
+    /* Leaflet Map custom styles */
+    #map-container {
+      height: 380px;
+      width: 100%;
+      border-radius: 1.25rem;
+      z-index: 10;
+    }
+
+    /* Dark-mode filter for free OSM tiles (no API key required) */
+    #map-container .leaflet-tile-pane {
+      filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9) saturate(0.8);
+    }
+
+    .leaflet-popup-content-wrapper {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 0.75rem !important;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+    }
+
+    .leaflet-popup-tip {
+      background: #1e293b !important;
+    }
+
+    /* Markdown body styling */
+    .markdown-body {
+      color: #cbd5e1;
+      line-height: 1.8;
+      font-size: 0.95rem;
+    }
+
+    .markdown-body h1 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #ffffff;
+      border-bottom: 2px solid rgba(245, 158, 11, 0.3);
+      padding-bottom: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .markdown-body h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fbbf24;
+      margin-top: 1.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .markdown-body h3 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #38bdf8;
+      margin-top: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .markdown-body ul, .markdown-body ol {
+      padding-left: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .markdown-body li {
+      margin-bottom: 0.4rem;
+    }
+
+    .markdown-body strong {
+      color: #ffffff;
+    }
+
+    .markdown-body blockquote {
+      border-left: 4px solid #f59e0b;
+      background: rgba(245, 158, 11, 0.08);
+      padding: 0.85rem 1.1rem;
+      border-radius: 0 0.5rem 0.5rem 0;
+      margin: 1.25rem 0;
+      font-style: italic;
+    }
+
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25rem 0;
+    }
+
+    .markdown-body th, .markdown-body td {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 0.65rem 1rem;
+      text-align: left;
+    }
+
+    .markdown-body th {
+      background: rgba(15, 23, 42, 0.85);
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
+    /* Print styling */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      .no-print { display: none !important; }
+      .card-real { background: none !important; border: none !important; box-shadow: none !important; }
+      .markdown-body { color: #000000 !important; }
+      .markdown-body h2 { color: #d97706 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+  <div id="root"></div>
+
+  <!-- React Application with Leaflet Map Integration -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const CITY_COORDINATES = {
+      "paris": { coords: [48.8566, 2.3522], name: "Paris, France" },
+      "tokyo": { coords: [35.6762, 139.6503], name: "Tokyo, Japan" },
+      "bali": { coords: [-8.4095, 115.1889], name: "Bali, Indonesia" },
+      "new york": { coords: [40.7128, -74.0060], name: "New York, USA" },
+      "london": { coords: [51.5074, -0.1278], name: "London, UK" },
+      "san francisco": { coords: [37.7749, -122.4194], name: "San Francisco, USA" },
+      "chicago": { coords: [41.8781, -87.6298], name: "Chicago, USA" },
+      "rome": { coords: [41.9028, 12.4964], name: "Rome, Italy" },
+      "santorini": { coords: [36.3932, 25.4615], name: "Santorini, Greece" }
+    };
+
+    const CITY_ATTRACTIONS = {
+      "paris": [
+        { name: "Eiffel Tower 🗼", coords: [48.8584, 2.2945], desc: "Day 1 Evening Landmark Visit" },
+        { name: "Louvre Museum 🎨", coords: [48.8606, 2.3376], desc: "Day 2 Morning Art Gallery Tour" },
+        { name: "Notre-Dame Cathedral ⛪", coords: [48.8530, 2.3499], desc: "Day 2 Afternoon Walking Tour" },
+        { name: "Montmartre & Sacré-Cœur 🏛️", coords: [48.8867, 2.3431], desc: "Day 3 Sunset Viewpoint & Bistros" }
+      ],
+      "tokyo": [
+        { name: "Shibuya Crossing 🚥", coords: [35.6595, 139.7004], desc: "Day 1 Evening Food Crawl" },
+        { name: "Senso-ji Temple ⛩️", coords: [35.7148, 139.7967], desc: "Day 2 Cultural Morning Tour" },
+        { name: "Akihabara Tech District 🤖", coords: [35.6983, 139.7731], desc: "Day 3 Shopping & Tech Discovery" }
+      ],
+      "bali": [
+        { name: "Ubud Sacred Monkey Forest 🐒", coords: [-8.5069, 115.2625], desc: "Day 2 Nature Sanctuary Walk" },
+        { name: "Seminyak Beach 🌴", coords: [-8.6913, 115.1682], desc: "Day 1 Beach Sunset Resort" },
+        { name: "Tanah Lot Temple ⛩️", coords: [-8.6212, 115.0868], desc: "Day 3 Ocean Sunset Landmark" }
+      ],
+      "new york": [
+        { name: "Central Park 🌳", coords: [40.7829, -73.9654], desc: "Day 1 Afternoon Stroll" },
+        { name: "Times Square & Broadway 🎭", coords: [40.7580, -73.9855], desc: "Day 2 Evening Show" },
+        { name: "Statue of Liberty 🗽", coords: [40.6892, -74.0445], desc: "Day 3 Island Ferry Tour" }
+      ]
+    };
+
+    const DESTINATIONS = [
+      {
+        id: "paris",
+        name: "Paris, France 🗼",
+        image: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=800&q=80",
+        tag: "Romance & Art",
+        rating: "4.9",
+        duration: "5 Days",
+        origin: "New York",
+        destination: "Paris",
+        start_date: "2026-09-10",
+        end_date: "2026-09-15",
+        budget: "$2,800",
+        travelers: 2,
+        query: "5 days in Paris featuring museum tours, sidewalk cafes, river cruise, and Eiffel Tower dinner."
+      },
+      {
+        id: "tokyo",
+        name: "Tokyo, Japan ⛩️",
+        image: "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=800&q=80",
+        tag: "Food & Culture",
+        rating: "4.95",
+        duration: "7 Days",
+        origin: "San Francisco",
+        destination: "Tokyo",
+        start_date: "2026-10-01",
+        end_date: "2026-10-08",
+        budget: "$3,400",
+        travelers: 1,
+        query: "7 days exploring Shibuya street food, Akihabara tech centers, traditional temples, and Kyoto day trip."
+      },
+      {
+        id: "bali",
+        name: "Bali, Indonesia 🌴",
+        image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80",
+        tag: "Tropical Retreat",
+        rating: "4.88",
+        duration: "6 Days",
+        origin: "London",
+        destination: "Bali",
+        start_date: "2026-09-20",
+        end_date: "2026-09-27",
+        budget: "$1,900",
+        travelers: 2,
+        query: "6 days relaxing in Seminyak beach resorts, Ubud monkey sanctuary, and rice terrace cafes."
+      },
+      {
+        id: "nyc",
+        name: "New York City, USA 🗽",
+        image: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=800&q=80",
+        tag: "City Discovery",
+        rating: "4.85",
+        duration: "3 Days",
+        origin: "Chicago",
+        destination: "New York",
+        start_date: "2026-09-05",
+        end_date: "2026-09-08",
+        budget: "$1,600",
+        travelers: 3,
+        query: "3 days in NYC enjoying Broadway shows, Central Park walking, and famous food markets."
+      }
+    ];
+
+    const LOADING_STEPS = [
+      { id: 1, name: "Searching Flights", desc: "Finding non-stop routes and optimal fare deals" },
+      { id: 2, name: "Curating Hotels", desc: "Selecting top-rated boutique hotels & resorts" },
+      { id: 3, name: "Mapping Itinerary", desc: "Crafting day-by-day sightseeing and dining schedule" },
+      { id: 4, name: "Finalizing Trip Guide", desc: "Generating local travel tips and expense breakdown" }
+    ];
+
+    function App() {
+      const [formData, setFormData] = useState({
+        user_query: "",
+        origin: "New York",
+        destination: "Paris",
+        start_date: "2026-09-10",
+        end_date: "2026-09-15",
+        budget: "$2,800",
+        travelers: 2
+      });
+
+      const [loading, setLoading] = useState(false);
+      const [currentStep, setCurrentStep] = useState(0);
+      const [result, setResult] = useState(null);
+      const [activeCover, setActiveCover] = useState(null);
+      const [error, setError] = useState(null);
+      const [savedTrips, setSavedTrips] = useState([]);
+      const [showSaved, setShowSaved] = useState(false);
+      const [copied, setCopied] = useState(false);
+      
+      const mapInstanceRef = useRef(null);
+
+      useEffect(() => {
+        try {
+          const saved = localStorage.getItem("tripmate_map_saved");
+          if (saved) setSavedTrips(JSON.parse(saved));
+        } catch (e) {}
+      }, []);
+
+      useEffect(() => {
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      });
+
+      // Render Leaflet Map when result is available
+      useEffect(() => {
+        if (!result || !window.L) return;
+
+        const mapDom = document.getElementById("map-container");
+        if (!mapDom) return;
+
+        // Cleanup existing map instance
+        if (mapInstanceRef.current) {
+          mapInstanceRef.current.remove();
+          mapInstanceRef.current = null;
+        }
+
+        const findCoords = (cityName) => {
+          if (!cityName) return null;
+          const lower = cityName.toLowerCase();
+          for (let k in CITY_COORDINATES) {
+            if (lower.includes(k) || k.includes(lower)) return CITY_COORDINATES[k].coords;
+          }
+          return null;
+        };
+
+        const findAttractions = (cityName) => {
+          if (!cityName) return [];
+          const lower = cityName.toLowerCase();
+          for (let k in CITY_ATTRACTIONS) {
+            if (lower.includes(k) || k.includes(lower)) return CITY_ATTRACTIONS[k];
+          }
+          return [];
+        };
+
+        const origPos = findCoords(formData.origin) || [40.7128, -74.0060]; // Default NY
+        const destPos = findCoords(formData.destination) || [48.8566, 2.3522]; // Default Paris
+
+        // Initialize Map
+        const map = L.map("map-container").setView(destPos, 5);
+        mapInstanceRef.current = map;
+
+        // Free OpenStreetMap tiles (no API key required), styled dark via CSS filter
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "&copy; OpenStreetMap contributors",
+          subdomains: "abc",
+          maxZoom: 19
+        }).addTo(map);
+
+        // Custom div icons
+        const planeMarkerIcon = L.divIcon({
+          html: `<div style="background:#38bdf8; color:#0f172a; border-radius:50%; width:34px; height:34px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:18px; box-shadow:0 0 15px rgba(56,189,248,0.7); border:2px solid #fff">✈️</div>`,
+          className: "",
+          iconSize: [34, 34],
+          iconAnchor: [17, 17]
+        });
+
+        const pinMarkerIcon = L.divIcon({
+          html: `<div style="background:#f59e0b; color:#0f172a; border-radius:50%; width:38px; height:38px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:20px; box-shadow:0 0 20px rgba(245,158,11,0.8); border:2px solid #fff">📍</div>`,
+          className: "",
+          iconSize: [38, 38],
+          iconAnchor: [19, 19]
+        });
+
+        const spotMarkerIcon = L.divIcon({
+          html: `<div style="background:#10b981; color:#fff; border-radius:50%; width:28px; height:28px; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:14px; box-shadow:0 0 12px rgba(16,185,129,0.7); border:2px solid #fff">⭐</div>`,
+          className: "",
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+
+        // Add markers
+        const mOrig = L.marker(origPos, { icon: planeMarkerIcon }).addTo(map).bindPopup(`<div style="padding:4px"><b>Flight Departure</b><br/>${formData.origin || 'Origin'}</div>`);
+        const mDest = L.marker(destPos, { icon: pinMarkerIcon }).addTo(map).bindPopup(`<div style="padding:4px"><b>Destination</b><br/>${formData.destination || 'Destination'}</div>`).openPopup();
+
+        // Add attractions if available
+        const attractions = findAttractions(formData.destination);
+        const attractionMarkers = attractions.map((spot) => {
+          return L.marker(spot.coords, { icon: spotMarkerIcon })
+            .addTo(map)
+            .bindPopup(`<div style="padding:4px"><b>${spot.name}</b><br/><span style="color:#cbd5e1; font-size:12px">${spot.desc}</span></div>`);
+        });
+
+        // Draw connecting curved flight path line
+        const flightPath = L.polyline([origPos, destPos], {
+          color: "#f59e0b",
+          weight: 3.5,
+          opacity: 0.85,
+          dashArray: "8, 8"
+        }).addTo(map);
+
+        // Fit map bounds to show full route
+        const boundsGroup = L.featureGroup([mOrig, mDest, ...attractionMarkers]);
+        map.fitBounds(boundsGroup.getBounds().pad(0.25));
+
+      }, [result]);
+
+      const selectDestination = (dest) => {
+        setFormData({
+          user_query: dest.query,
+          origin: dest.origin,
+          destination: dest.destination,
+          start_date: dest.start_date,
+          end_date: dest.end_date,
+          budget: dest.budget,
+          travelers: dest.travelers
+        });
+        setActiveCover(dest.image);
+      };
+
+      const handleChange = (e) => {
+        const { name, value } = e.target;
+        setFormData((prev) => ({ ...prev, [name]: value }));
+      };
+
+      const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!formData.user_query.trim()) {
+          setError("Please enter details about your trip.");
+          return;
+        }
+
+        setLoading(true);
+        setError(null);
+        setResult(null);
+        setCurrentStep(0);
+
+        const matched = DESTINATIONS.find(d => 
+          formData.destination.toLowerCase().includes(d.destination.toLowerCase()) || 
+          d.destination.toLowerCase().includes(formData.destination.toLowerCase())
+        );
+        setActiveCover(matched ? matched.image : "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=1200&q=80");
+
+        const interval = setInterval(() => {
+          setCurrentStep((prev) => (prev < LOADING_STEPS.length - 1 ? prev + 1 : prev));
+        }, 1500);
+
+        try {
+          const response = await fetch("http://127.0.0.1:8000/trip", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              user_query: formData.user_query,
+              origin: formData.origin,
+              destination: formData.destination,
+              start_date: formData.start_date,
+              end_date: formData.end_date,
+              budget: formData.budget,
+              travelers: parseInt(formData.travelers, 10) || 1
+            })
+          });
+
+          clearInterval(interval);
+          const data = await response.json();
+
+          if (response.ok && data.success) {
+            setResult(data.response);
+            setCurrentStep(LOADING_STEPS.length - 1);
+            
+            if (window.confetti) {
+              window.confetti({ particleCount: 75, spread: 60, origin: { y: 0.6 } });
+            }
+
+            const newTrip = {
+              id: Date.now(),
+              date: new Date().toLocaleDateString([], { month: 'short', day: 'numeric' }),
+              title: formData.destination ? `Trip to ${formData.destination}` : "Custom Trip",
+              image: matched ? matched.image : "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=400&q=80",
+              query: formData.user_query,
+              response: data.response
+            };
+            const updated = [newTrip, ...savedTrips.slice(0, 9)];
+            setSavedTrips(updated);
+            localStorage.setItem("tripmate_map_saved", JSON.stringify(updated));
+          } else {
+            setError(data.detail || "Error building itinerary. Please try again.");
+          }
+        } catch (err) {
+          clearInterval(interval);
+          setError("Server connection error. Please ensure the server is active.");
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const copyToClipboard = () => {
+        if (!result) return;
+        navigator.clipboard.writeText(result);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      };
+
+      const renderMarkdown = (content) => {
+        if (!content) return { __html: "" };
+        return { __html: window.marked ? window.marked.parse(content) : content };
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col justify-between bg-slate-950">
+          {/* HEADER */}
+          <header className="no-print border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-50">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-18 flex items-center justify-between py-3.5">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-500/20">
+                  <i data-lucide="plane" className="w-5 h-5"></i>
+                </div>
+                <div>
+                  <span className="text-xl font-bold tracking-tight text-white brand-font">TripMate</span>
+                  <span className="ml-2 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-400 border border-slate-700">
+                    With Live Map Route
+                  </span>
+                </div>
+              </div>
+
+              <button
+                onClick={() => setShowSaved(!showSaved)}
+                className="flex items-center space-x-2 text-xs font-semibold px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-slate-200 transition"
+              >
+                <i data-lucide="bookmark" className="w-4 h-4 text-amber-400"></i>
+                <span>Saved Trips ({savedTrips.length})</span>
+              </button>
+            </div>
+          </header>
+
+          {/* MAIN */}
+          <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-grow w-full">
+            {/* HERO HERO BANNER */}
+            <div className="no-print relative rounded-3xl overflow-hidden mb-10 shadow-2xl border border-slate-800 min-h-[240px] flex items-center justify-center p-8 text-center bg-slate-900">
+              <img
+                src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1600&q=80"
+                alt="Travel Hero"
+                className="absolute inset-0 w-full h-full object-cover opacity-35"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent"></div>
+              
+              <div className="relative z-10 max-w-2xl">
+                <span className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-3">
+                  <i data-lucide="map-pin" className="w-3.5 h-3.5"></i>
+                  <span>Interactive Route Mapping & Travel Itineraries</span>
+                </span>
+                <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-2 brand-font">
+                  Where do you want to go?
+                </h1>
+                <p className="text-slate-300 text-sm sm:text-base">
+                  Get full travel itineraries with an interactive map showing your exact flight path and destination spots.
+                </p>
+              </div>
+            </div>
+
+            {/* FEATURED DESTINATION CARDS */}
+            <div className="no-print mb-10">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-white brand-font">Popular Destinations</h2>
+                  <p className="text-xs text-slate-400">Click to pre-fill your trip and view the live interactive map</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {DESTINATIONS.map((dest) => (
+                  <div
+                    key={dest.id}
+                    onClick={() => selectDestination(dest)}
+                    className="card-real card-hover overflow-hidden cursor-pointer group flex flex-col justify-between"
+                  >
+                    <div className="relative h-40 overflow-hidden">
+                      <img
+                        src={dest.image}
+                        alt={dest.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-80"></div>
+                      
+                      <div className="absolute top-3 left-3 px-2 py-0.5 rounded-lg bg-slate-950/80 backdrop-blur-md text-[11px] font-semibold text-amber-300 border border-slate-800">
+                        {dest.tag}
+                      </div>
+
+                      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white">
+                        <span className="font-bold text-sm brand-font">{dest.name}</span>
+                        <span className="text-[10px] font-medium text-slate-300 bg-slate-900/60 px-2 py-0.5 rounded">{dest.duration}</span>
+                      </div>
+                    </div>
+
+                    <div className="p-3.5 flex items-center justify-between text-xs text-slate-400 border-t border-slate-800/60">
+                      <span className="flex items-center space-x-1">
+                        <i data-lucide="map-pin" className="w-3.5 h-3.5 text-amber-400"></i>
+                        <span>{dest.origin} ➔ {dest.destination}</span>
+                      </span>
+                      <span className="font-semibold text-amber-400">{dest.budget}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* SEARCH FORM */}
+            <div className="no-print card-real p-6 sm:p-8 mb-10">
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div>
+                  <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+                    Describe your dream trip <span className="text-amber-400">*</span>
+                  </label>
+                  <textarea
+                    name="user_query"
+                    rows="3"
+                    value={formData.user_query}
+                    onChange={handleChange}
+                    placeholder="e.g. 5 days in Paris visiting museum tours, Eiffel tower dinner, and river cruises..."
+                    className="w-full input-real p-4 text-sm sm:text-base placeholder-slate-500 resize-none"
+                    required
+                  ></textarea>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                      Origin City
+                    </label>
+                    <div className="relative">
+                      <i data-lucide="plane-takeoff" className="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                      <input
+                        type="text"
+                        name="origin"
+                        value={formData.origin}
+                        onChange={handleChange}
+                        placeholder="e.g. New York"
+                        className="w-full input-real pl-10 pr-3 py-2.5 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                      Destination City
+                    </label>
+                    <div className="relative">
+                      <i data-lucide="plane-landing" className="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                      <input
+                        type="text"
+                        name="destination"
+                        value={formData.destination}
+                        onChange={handleChange}
+                        placeholder="e.g. Paris"
+                        className="w-full input-real pl-10 pr-3 py-2.5 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                      Target Budget
+                    </label>
+                    <div className="relative">
+                      <i data-lucide="dollar-sign" className="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                      <input
+                        type="text"
+                        name="budget"
+                        value={formData.budget}
+                        onChange={handleChange}
+                        placeholder="e.g. $2,800"
+                        className="w-full input-real pl-10 pr-3 py-2.5 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                      Start Date
+                    </label>
+                    <div className="relative">
+                      <i data-lucide="calendar" className="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                      <input
+                        type="date"
+                        name="start_date"
+                        value={formData.start_date}
+                        onChange={handleChange}
+                        className="w-full input-real pl-10 pr-3 py-2.5 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                      End Date
+                    </label>
+                    <div className="relative">
+                      <i data-lucide="calendar" className="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                      <input
+                        type="date"
+                        name="end_date"
+                        value={formData.end_date}
+                        onChange={handleChange}
+                        className="w-full input-real pl-10 pr-3 py-2.5 text-sm"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
+                      Travelers
+                    </label>
+                    <div className="relative">
+                      <i data-lucide="users" className="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                      <input
+                        type="number"
+                        min="1"
+                        max="20"
+                        name="travelers"
+                        value={formData.travelers}
+                        onChange={handleChange}
+                        className="w-full input-real pl-10 pr-3 py-2.5 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full sm:w-auto px-8 py-3.5 rounded-xl btn-amber flex items-center justify-center space-x-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {loading ? (
+                      <>
+                        <i data-lucide="loader-2" className="w-5 h-5 animate-spin"></i>
+                        <span>Generating Map & Plan...</span>
+                      </>
+                    ) : (
+                      <>
+                        <i data-lucide="map" className="w-5 h-5"></i>
+                        <span>View Interactive Map & Plan</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* ERROR */}
+            {error && (
+              <div className="mb-8 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 flex items-center space-x-3">
+                <i data-lucide="alert-circle" className="w-5 h-5 text-red-400 flex-shrink-0"></i>
+                <span className="text-sm">{error}</span>
+              </div>
+            )}
+
+            {/* LOADING STATE */}
+            {loading && (
+              <div className="card-real p-8 mb-10 text-center max-w-3xl mx-auto">
+                <div className="text-base font-bold text-white mb-6 flex items-center justify-center space-x-2">
+                  <i data-lucide="sparkles" className="w-5 h-5 text-amber-400 animate-spin"></i>
+                  <span>Mapping your route and building itinerary...</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-left mb-6">
+                  {LOADING_STEPS.map((step, idx) => {
+                    const active = idx === currentStep;
+                    const done = idx < currentStep;
+
+                    return (
+                      <div
+                        key={step.id}
+                        className={`p-4 rounded-xl border text-xs transition ${
+                          active
+                            ? "bg-amber-500/10 border-amber-500/50 text-amber-300"
+                            : done
+                            ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                            : "bg-slate-900/40 border-slate-800 text-slate-500"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="font-bold">Step {step.id}</span>
+                          {done ? (
+                            <i data-lucide="check" className="w-4 h-4 text-emerald-400"></i>
+                          ) : active ? (
+                            <i data-lucide="loader-2" className="w-4 h-4 animate-spin text-amber-400"></i>
+                          ) : null}
+                        </div>
+                        <div className="font-bold text-slate-200 mb-0.5">{step.name}</div>
+                        <div className="text-[11px] text-slate-400">{step.desc}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* RESULTS DASHBOARD WITH LIVE INTERACTIVE MAP */}
+            {result && (
+              <div className="card-real overflow-hidden mb-10">
+                {/* INTERACTIVE MAP CONTAINER */}
+                <div className="p-6 pb-2 border-b border-slate-800">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
+                    <div>
+                      <div className="flex items-center space-x-2 mb-1">
+                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-slate-950 flex items-center space-x-1">
+                          <i data-lucide="navigation" className="w-3 h-3"></i>
+                          <span>Interactive Route Map</span>
+                        </span>
+                        <span className="text-xs text-slate-300 bg-slate-900 px-2.5 py-1 rounded-full border border-slate-800">
+                          {formData.origin || 'Start'} ➔ {formData.destination || 'Destination'}
+                        </span>
+                      </div>
+                      <h2 className="text-2xl sm:text-3xl font-extrabold text-white brand-font">
+                        Your Travel Route & Key Destinations
+                      </h2>
+                    </div>
+
+                    <div className="no-print flex items-center space-x-3">
+                      <button
+                        onClick={copyToClipboard}
+                        className="flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-slate-200 border border-slate-700 transition"
+                      >
+                        <i data-lucide={copied ? "check" : "copy"} className="w-4 h-4 text-amber-400"></i>
+                        <span>{copied ? "Copied" : "Copy Guide"}</span>
+                      </button>
+
+                      <button
+                        onClick={() => window.print()}
+                        className="flex items-center space-x-2 px-4 py-2.5 rounded-xl btn-amber text-xs shadow-lg transition"
+                      >
+                        <i data-lucide="printer" className="w-4 h-4"></i>
+                        <span>Print / Save PDF</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Leaflet Map Div */}
+                  <div id="map-container" className="mb-4 shadow-xl border border-slate-800"></div>
+                  <div className="flex items-center justify-between text-xs text-slate-400 px-2 pb-2">
+                    <span className="flex items-center space-x-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                      <span>Departure: {formData.origin || 'Origin'}</span>
+                    </span>
+                    <span className="flex items-center space-x-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                      <span>Arrival: {formData.destination || 'Destination'}</span>
+                    </span>
+                    <span className="flex items-center space-x-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                      <span>Attractions & Sights</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* MARKDOWN ITINERARY BODY */}
+                <div className="p-6 sm:p-8">
+                  <div
+                    className="markdown-body p-6 bg-slate-900/60 rounded-2xl border border-slate-800"
+                    dangerouslySetInnerHTML={renderMarkdown(result)}
+                  ></div>
+                </div>
+              </div>
+            )}
+
+            {/* SAVED TRIPS DRAWER */}
+            {showSaved && (
+              <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
+                <div className="w-full max-w-md bg-slate-900 border-l border-slate-800 p-6 flex flex-col justify-between overflow-y-auto">
+                  <div>
+                    <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
+                      <h3 className="text-lg font-bold text-white flex items-center space-x-2 brand-font">
+                        <i data-lucide="bookmark" className="w-5 h-5 text-amber-400"></i>
+                        <span>Saved Destinations</span>
+                      </h3>
+                      <button onClick={() => setShowSaved(false)} className="p-1 text-slate-400 hover:text-white">
+                        <i data-lucide="x" className="w-5 h-5"></i>
+                      </button>
+                    </div>
+
+                    {savedTrips.length === 0 ? (
+                      <div className="text-center py-12 text-slate-500 text-sm">No saved trips in history yet.</div>
+                    ) : (
+                      <div className="space-y-3">
+                        {savedTrips.map((item) => (
+                          <div
+                            key={item.id}
+                            onClick={() => {
+                              setResult(item.response);
+                              setActiveCover(item.image);
+                              setShowSaved(false);
+                            }}
+                            className="card-real overflow-hidden group cursor-pointer hover:border-amber-500/50 transition flex items-center"
+                          >
+                            <img src={item.image} className="w-20 h-20 object-cover flex-shrink-0" />
+                            <div className="p-3">
+                              <div className="text-xs font-bold text-amber-400 mb-0.5">{item.title}</div>
+                              <div className="text-xs text-slate-300 line-clamp-1">{item.query}</div>
+                              <div className="text-[10px] text-slate-500 mt-1">{item.date}</div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* FOOTER */}
+          <footer className="no-print border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500">
+            <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+              <span className="brand-font font-bold text-slate-400">TripMate — Interactive Travel Planner</span>
+              <span>Featuring Live Leaflet Maps & Flight Route Visualization</span>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>

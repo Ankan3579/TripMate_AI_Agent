@@ -13,7 +13,7 @@ api_key = os.getenv("MISTRAL_API_KEY")
 
 
 llm = ChatMistralAI(
-    model_name="mistral-small-2603",
+    model_name="ministral-8b-latest",
     temperature=0.3,
     api_key=api_key
 )
